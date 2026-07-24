@@ -1,0 +1,4 @@
+cd "c:/Users/Dariel/Desktop/app tia grisa/medcobros"
+git remote add origin https://github.com/<tu-usuario>/medcobros.git
+git branch -M main
+git push -u origin main
