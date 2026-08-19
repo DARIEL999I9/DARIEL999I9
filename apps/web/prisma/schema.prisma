@@ -1,0 +1,31 @@
+// Esquema de base de datos.
+//
+// FASE 0: solo se valida la conexion. El modelo real (negocios, sucursales,
+// usuarios, productos, inventario, ventas) se construye a partir de la Fase 1.
+//
+// REGLAS DEL MODELO, acordadas en la planeacion:
+//  1. Toda tabla de datos de negocio lleva `tenantId` y Row-Level Security.
+//  2. Los importes se guardan en CENTAVOS, como enteros. Nunca Float.
+//  3. Los precios se guardan DESGLOSADOS: base sin impuesto + impuesto aparte.
+//  4. Todo movimiento de inventario es inmutable: se corrige con otro
+//     movimiento, jamas editando o borrando el original.
+//
+// La cadena de conexion vive en prisma.config.ts, no aqui (Prisma 7).
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+/// Verificacion de conectividad de la Fase 0.
+/// Se elimina en la Fase 1, cuando entren las tablas reales.
+model VerificacionSalud {
+  id       String   @id @default(uuid())
+  creadoEn DateTime @default(now())
+
+  @@map("verificacion_salud")
+}

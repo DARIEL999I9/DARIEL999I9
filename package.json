@@ -1,0 +1,21 @@
+{
+  "name": "cuadre",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Sistema de gestion para negocios (POS + inventario) - Republica Dominicana",
+  "workspaces": ["apps/*"],
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "dev": "npm run dev --workspace=apps/web",
+    "build": "npm run build --workspace=apps/web",
+    "start": "npm run start --workspace=apps/web",
+    "lint": "npm run lint --workspace=apps/web",
+    "typecheck": "npm run typecheck --workspace=apps/web",
+    "test": "npm run test --workspace=apps/web",
+    "verificar": "npm run lint && npm run typecheck && npm run test",
+    "db:up": "docker compose up -d",
+    "db:down": "docker compose down",
+    "db:studio": "npm run db:studio --workspace=apps/web",
+    "db:migrate": "npm run db:migrate --workspace=apps/web"
+  }
+}

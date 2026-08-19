@@ -19,10 +19,12 @@ negocios dominicanos, que funciona **aunque se caiga el internet**.
 | Modelo de negocio | SaaS — varios negocios usan la misma plataforma |
 | Plataforma | Web (navegador), POS instalable como app (PWA) |
 | Módulos | POS, Inventario, Facturación interna, Clientes |
-| Rubros objetivo | Colmado/minimarket, Farmacia, Retail general, Restaurante |
+| Rubros objetivo | Colmado/minimarket, Farmacia, Retail general |
 | Estructura | Multi-sucursal desde el modelo de datos, interfaz simple al inicio |
 | Offline | Obligatorio — el POS vende sin internet y sincroniza después |
 | Hardware | Impresora térmica 58/80mm, lector de código de barras, gaveta, balanza |
+| Precios e ITBIS | **Siempre desglosado** (precio base + ITBIS por separado) |
+| Restaurante / bar | **FUERA DE ALCANCE** — decisión del 2026-08-19 |
 | Facturación electrónica DGII | **FUERA DE ALCANCE** — proyecto separado del dueño |
 
 ### Qué NO estamos construyendo (por ahora)
@@ -32,6 +34,8 @@ negocios dominicanos, que funciona **aunque se caiga el internet**.
 - Nómina / recursos humanos.
 - Tienda en línea / e-commerce.
 - App móvil nativa (la PWA cubre tablet y celular).
+- **Restaurante / bar**: mesas, comandas a cocina, modificadores, recetas,
+  división de cuenta y propina legal. Excluido por decisión explícita.
 
 **Importante:** aunque la facturación electrónica está fuera de alcance, el
 sistema se diseña **desde el día 1 con el enchufe listo** para recibirla.
@@ -41,26 +45,29 @@ Ver Fase 10.
 
 ## 2. Principio de arquitectura: núcleo + verticales
 
-Marcamos 4 rubros. No son iguales:
+El sistema apunta a 3 rubros que comparten la mayor parte de su lógica:
 
 ```
                     NÚCLEO COMÚN (85% del sistema)
    productos · precios · impuestos · clientes · inventario · almacenes
    venta · caja · pagos · usuarios · roles · reportes · offline · sync
                               |
-        +---------------+-----+------+----------------+
-        |               |            |                |
-   COLMADO         FARMACIA       RETAIL         RESTAURANTE
-   granel/peso     lotes          variantes      mesas
-   fiao            vencimiento    talla/color    comandas cocina
-   combos          presentación   códigos int.   recetas/insumos
-                                                 propina 10%
+              +---------------+---------------+
+              |               |               |
+          COLMADO         FARMACIA         RETAIL
+          granel/peso     lotes            variantes
+          fiao            vencimiento      talla/color
+          combos          presentación     códigos internos
 ```
 
 - **Colmado + Farmacia + Retail** salen juntos. Comparten casi todo.
-- **Restaurante** es casi un segundo producto. Va en su propio bloque, después.
+- Cada vertical es un **módulo activable por negocio**, no un sistema aparte.
 
-Cada vertical es un **módulo activable por negocio**, no un sistema aparte.
+> **Restaurante quedó fuera de alcance.** Es prácticamente un segundo producto
+> (mesas, comandas a cocina, cuentas abiertas, modificadores, recetas que
+> descuentan insumos, propina legal del 10%) y sumaba alrededor del 40% al
+> esfuerzo total. Si en el futuro se retoma, el núcleo ya está preparado para
+> soportarlo como un vertical más.
 
 ---
 
@@ -113,8 +120,7 @@ y **criterio de terminada**.
 | 8 | Verticales | Farmacia, retail, colmado | 7 |
 | 9 | Capa SaaS | Registro, planes, cobro | 7 |
 | 10 | Enchufe e-CF | Conexión con tu módulo DGII | 9 |
-| 11 | Restaurante | Mesas, comandas, cocina | 8 |
-| 12 | Producción | Despliegue, respaldos, soporte | 9 |
+| 11 | Producción | Despliegue, respaldos, soporte | 9 |
 
 ---
 
@@ -172,8 +178,8 @@ uno no ve absolutamente nada del otro, ni por error ni a propósito.
 - **Servicios** (productos que no manejan stock).
 - Categorías y marcas.
 - Unidades de medida, incluyendo **venta por peso/granel** (libra, kilo, unidad).
-- **Impuestos**: ITBIS 18%, ITBIS 16% (reducido), exento, propina legal 10%.
-  Configurable — nunca quemado en el código.
+- **Impuestos**: ITBIS 18%, ITBIS 16% (reducido), exento. Configurable por
+  negocio — nunca quemado en el código.
 - **Listas de precio** (precio normal, mayorista, especial).
 - **Clientes**: nombre, RNC/cédula, teléfono, dirección, correo, límite de
   crédito, lista de precio asignada.
@@ -182,10 +188,14 @@ uno no ve absolutamente nada del otro, ni por error ni a propósito.
 
 **Decisiones que necesito de ti**
 - ¿Un producto puede tener más de un código de barras? (común en colmados)
-- ¿Manejamos precios con ITBIS incluido o desglosado? (en RD lo normal en
-  colmado es **incluido**, en B2B es **desglosado**) — mi recomendación:
-  soportar ambos y que cada negocio elija.
 - ¿Los clientes se registran obligatoriamente o se puede vender a "Consumidor Final"?
+
+**Decidido:** los precios se guardan y muestran **siempre desglosados**
+(precio base + ITBIS por separado). En consecuencia:
+- El precio base se almacena sin impuesto; el ITBIS se calcula por línea.
+- El ticket muestra subtotal, ITBIS y total como renglones separados.
+- Los redondeos se aplican al total, nunca al precio base, para que el
+  desglose de ITBIS siempre cuadre con la suma de las líneas.
 
 **Nota fiscal:** aunque no emitimos e-CF, el modelo ya guarda **RNC/cédula del
 cliente e ITBIS desglosado por línea**. Sin esto, tu módulo DGII no puede
@@ -403,28 +413,7 @@ aceptado por la DGII, sin haber modificado la lógica del POS.
 
 ---
 
-## FASE 11 — Restaurante / bar
-
-**Objetivo:** cubrir el cuarto rubro. Se hace aparte porque es casi otro producto.
-
-**Entregables**
-- Mapa de **mesas** y salones.
-- **Cuenta abierta** por mesa, con adiciones a lo largo del tiempo.
-- **Comandas a cocina y bar** (impresoras separadas por área).
-- **Modificadores** ("sin cebolla", "término medio", extras con precio).
-- **División de cuenta** entre comensales.
-- **Propina legal 10%** configurable + propina voluntaria.
-- **Recetas / escandallo**: vender un plato descuenta sus insumos del inventario.
-- Roles de mesero y control de mesas por mesero.
-
-**Decisiones que necesito de ti**
-- ¿Es prioridad real o puede esperar? Estimo que suma un 40% al esfuerzo total.
-
-**Criterio de terminada:** un restaurante opera un servicio completo de cena.
-
----
-
-## FASE 12 — Producción y operación
+## FASE 11 — Producción y operación
 
 **Objetivo:** que el sistema aguante clientes reales sin que tú vivas apagando fuegos.
 
@@ -449,7 +438,7 @@ incidentes graves.
 | Fuga de datos entre negocios | **Mortal** | RLS forzada + pruebas automáticas de aislamiento en cada cambio |
 | Sincronización offline con duplicados o pérdidas | Alto | IDs generados en cliente, idempotencia, pruebas de caos |
 | Inventario que no cuadra | Alto | Kardex inmutable, todo movimiento con origen y motivo |
-| Los 4 rubros dispersan el esfuerzo | Alto | Núcleo común + verticales; restaurante al final |
+| Los 3 rubros dispersan el esfuerzo | Medio | Núcleo común + verticales activables por negocio |
 | Hardware inconsistente entre clientes | Medio | Agente local + siempre un plan B sin hardware |
 | Tu módulo e-CF cambia de contrato | Medio | Capa de abstracción; el POS nunca habla directo con la DGII |
 | Dependencia de una sola persona | Medio | Documentación viva y código convencional, sin trucos raros |
@@ -458,22 +447,47 @@ incidentes graves.
 
 ## 6. Cómo trabajamos
 
-1. Estamos en **Fase de Planeación**. Este documento es el entregable.
-2. Al terminar cada fase, presento lo hecho contra su **criterio de terminada**.
-3. **Pregunto explícitamente si pasamos a la siguiente fase.** Nunca avanzo solo.
-4. Si en medio de una fase aparece una decisión que cambia el rumbo, paro y pregunto.
-5. Cada fase que se cierra queda documentada en `docs/` y commiteada.
+1. Al terminar cada fase, presento lo hecho contra su **criterio de terminada**.
+2. **Pregunto explícitamente si pasamos a la siguiente fase.** Nunca avanzo solo.
+3. Si en medio de una fase aparece una decisión que cambia el rumbo, paro y pregunto.
+4. Cada fase que se cierra queda documentada en `docs/` y commiteada.
 
 ---
 
-## 7. Lo que necesito de ti para cerrar la planeación
+## 7. Bitácora de decisiones
 
-Preguntas abiertas, en orden de importancia:
+| Fecha | Decisión | Estado |
+|---|---|---|
+| 2026-08-19 | Mercado: República Dominicana | Cerrada |
+| 2026-08-19 | Modelo: SaaS multi-empresa | Cerrada |
+| 2026-08-19 | Plataforma: web + POS como PWA instalable | Cerrada |
+| 2026-08-19 | Offline-first obligatorio en el POS | Cerrada |
+| 2026-08-19 | Multi-sucursal en el modelo de datos desde el inicio | Cerrada |
+| 2026-08-19 | Facturación electrónica DGII fuera de alcance (módulo externo) | Cerrada |
+| 2026-08-19 | Restaurante / bar fuera de alcance | Cerrada |
+| 2026-08-19 | Precios **siempre desglosados** (base + ITBIS) | Cerrada |
+| 2026-08-19 | Stack: Next.js + TypeScript + PostgreSQL + Prisma | Cerrada |
+| 2026-08-19 | Fase de planeación cerrada, inicia Fase 0 | Cerrada |
+| — | Nombre definitivo del producto | **Pendiente** |
 
-1. **Nombre del producto.**
-2. **Orden de prioridad de rubros** — ¿cuál cliente tienes más cerca de cerrar?
-3. **¿Restaurante entra o lo dejamos fuera del alcance inicial?**
-4. **Permisos del cajero** — qué puede y qué no puede hacer.
-5. **Precio con ITBIS incluido o desglosado** como comportamiento por defecto.
-6. **Modelo de cobro del SaaS** — por sucursal, por usuario o plano.
-7. **Marca de impresora térmica** que usan tus clientes.
+---
+
+## 8. Preguntas abiertas
+
+No bloquean la Fase 0, pero sí las fases que se indican:
+
+| # | Pregunta | Bloquea |
+|---|---|---|
+| 1 | **Nombre definitivo del producto** | Dominio y marca (no el código) |
+| 2 | **Permisos del cajero**: ¿puede anular ventas? ¿dar descuentos? ¿ver costos? | Fase 1 |
+| 3 | ¿Se vende a "Consumidor Final" sin registrar cliente? | Fase 2 |
+| 4 | ¿Un producto puede tener varios códigos de barras? | Fase 2 |
+| 5 | ¿Se permite vender con stock en cero? | Fase 3 |
+| 6 | Método de costeo: promedio ponderado o último costo | Fase 3 |
+| 7 | ¿Se permite fiao desde el POS? ¿Con límite por cliente? | Fase 4 |
+| 8 | Redondeo de efectivo (¿a RD$1? ¿a RD$5?) | Fase 4 |
+| 9 | **Marca y modelo de impresora térmica** de tus clientes | Fase 5 |
+| 10 | ¿Cuánto debe aguantar el POS sin conexión? | Fase 6 |
+| 11 | Orden de prioridad entre farmacia, retail y colmado | Fase 8 |
+| 12 | Modelo de cobro del SaaS y pasarela de pago en RD | Fase 9 |
+| 13 | Contrato de integración del módulo e-CF | Fase 10 |
