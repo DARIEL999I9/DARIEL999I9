@@ -1,0 +1,46 @@
+# dependencias
+node_modules/
+.pnp
+.pnp.js
+
+# next
+.next/
+out/
+build/
+next-env.d.ts
+
+# entorno  (NUNCA subir secretos al repositorio)
+.env
+.env.local
+.env.*.local
+!.env.example
+
+# prisma
+apps/web/prisma/*.db
+apps/web/prisma/*.db-journal
+
+# pruebas y cobertura
+coverage/
+.vitest/
+
+# sistema operativo
+.DS_Store
+Thumbs.db
+
+# editores
+.vscode/*
+!.vscode/extensions.json
+.idea/
+
+# logs
+*.log
+npm-debug.log*
+
+# datos locales de postgres
+.docker-data/
+
+# cliente generado por prisma (se regenera con: npm run db:generate)
+apps/web/src/generated/
+
+# artefactos de compilacion de typescript
+*.tsbuildinfo

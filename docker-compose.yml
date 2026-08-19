@@ -1,0 +1,24 @@
+# PostgreSQL para desarrollo local.
+#   Levantar:  npm run db:up
+#   Apagar:    npm run db:down
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: cuadre-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: cuadre
+      POSTGRES_PASSWORD: cuadre_local
+      POSTGRES_DB: cuadre
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres-datos:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U cuadre -d cuadre"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  postgres-datos:
